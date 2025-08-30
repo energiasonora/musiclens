@@ -1,0 +1,809 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Musiclog Lens - Panel de Artista</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://c0f4f41c-2f55-4863-921b-sdk-docs.github.io/cdn/metamask-sdk.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Orbitron:wght@700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        .brand-font { font-family: 'Orbitron', sans-serif; }
+        .sidebar-icon { transition: all 0.2s ease-in-out; }
+        .sidebar-icon:hover { background-color: #374151; }
+        .nav-active { background-color: #4f46e5; color: white; }
+        .page, .modal { display: none; }
+        .page-active, .modal-active { display: block; }
+        .modal-active { display: flex; }
+        /* Estilos para Drag & Drop */
+        .track-item { cursor: grab; }
+        .track-item:active { cursor: grabbing; }
+        .dragging { opacity: 0.5; background: #4f46e5; }
+    </style>
+</head>
+<body class="bg-gray-900 text-gray-200">
+
+    <!-- ========== PANTALLA DE LOGIN SIMULADO ========== -->
+    <div id="login-screen" class="w-full min-h-screen flex flex-col justify-center items-center p-4">
+        <div class="text-center">
+            <svg class="h-16 w-16 text-purple-400 mx-auto mb-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+            </svg>
+            <h1 class="brand-font text-5xl font-bold mb-2">Musiclog Lens</h1>
+            <p class="text-gray-400 text-lg mb-8">La nueva dimensión de tu música.</p>
+            <button id="connect-wallet-btn" class="bg-purple-600 hover:bg-purple-700 text-white font-bold py-3 px-6 rounded-lg flex items-center mx-auto">
+                <svg class="w-5 h-5 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z" /></svg>
+                Conectar Wallet
+            </button>
+        </div>
+    </div>
+
+    <!-- ========== APLICACIÓN PRINCIPAL (oculta al inicio) ========== -->
+    <div id="main-app" class="hidden w-full h-screen flex">
+        <!-- BARRA LATERAL -->
+        <aside class="w-16 md:w-64 bg-gray-800 h-full flex flex-col">
+            <div class="h-20 flex items-center justify-center md:justify-start md:px-6 border-b border-gray-700">
+                 <svg class="h-8 w-8 text-purple-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" /></svg>
+                <span class="hidden md:inline ml-3 text-xl font-bold brand-font">Musiclog Lens</span>
+            </div>
+            <nav class="flex-1 py-6">
+                <a href="#dashboard" class="nav-link flex items-center px-5 py-3 text-gray-300 sidebar-icon nav-active">
+                    <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"/></svg>
+                    <span class="hidden md:inline ml-4">Dashboard</span>
+                </a>
+                <a href="#projects" class="nav-link flex items-center px-5 py-3 text-gray-300 sidebar-icon">
+                    <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2z"/></svg>
+                    <span class="hidden md:inline ml-4">Proyectos</span>
+                </a>
+            </nav>
+            <div class="mt-auto p-4 border-t border-gray-700">
+                 <div id="wallet-info" class="mb-4 hidden">
+                    <p class="text-xs text-gray-400">Conectado como:</p>
+                    <p id="wallet-address" class="text-sm font-mono truncate" title=""></p>
+                </div>
+                <button id="logout-btn" class="w-full flex items-center justify-center md:justify-start px-3 py-3 text-gray-300 sidebar-icon rounded-md">
+                    <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" /></svg>
+                    <span class="hidden md:inline ml-4">Cerrar Sesión</span>
+                </button>
+            </div>
+        </aside>
+
+        <!-- CONTENIDO PRINCIPAL -->
+        <main class="flex-1 p-4 sm:p-8 overflow-y-auto">
+            <div id="dashboard" class="page page-active">
+                <h1 class="text-3xl font-bold mb-6">Dashboard</h1>
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+                    <div class="bg-gray-800 p-6 rounded-lg"><h3 class="text-gray-400 text-sm font-medium">Ingresos Totales</h3><p id="total-revenue" class="text-3xl font-bold mt-2">$0</p></div>
+                    <div class="bg-gray-800 p-6 rounded-lg"><h3 class="text-gray-400 text-sm font-medium">Ventas Totales</h3><p id="total-sales" class="text-3xl font-bold mt-2">0</p></div>
+                    <div class="bg-gray-800 p-6 rounded-lg"><h3 class="text-gray-400 text-sm font-medium">Proyectos Activos</h3><p id="active-projects" class="text-3xl font-bold mt-2">0</p></div>
+                    <div class="bg-gray-800 p-6 rounded-lg flex flex-col justify-center items-center text-center hover:bg-gray-700 transition-colors"><h3 class="text-gray-400 text-sm font-medium">Nuevo Lanzamiento</h3><button id="dashboard-create-new" class="mt-2 text-purple-400"><svg class="h-10 w-10" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v3m0 0v3m0-3h3m-3 0H9m12 0a9 9 0 11-18 0 9 9 0 0118 0z" /></svg></button></div>
+                </div>
+                <h2 class="text-2xl font-bold mb-4">Proyectos Recientes</h2>
+                <div class="bg-gray-800 rounded-lg overflow-x-auto"><table class="w-full text-left min-w-max"><thead class="bg-gray-700"><tr><th class="p-4">Título</th><th class="p-4 hidden md:table-cell">Estado</th><th class="p-4 hidden lg:table-cell">Ventas</th><th class="p-4">Ingresos</th><th class="p-4">Acciones</th></tr></thead><tbody id="recent-projects-table"></tbody></table></div>
+            </div>
+            <div id="projects" class="page">
+                <div class="flex justify-between items-center mb-6"><h1 class="text-3xl font-bold">Mis Proyectos</h1><button id="projects-create-new" class="bg-purple-600 hover:bg-purple-700 text-white font-bold py-2 px-4 rounded-lg flex items-center"><svg class="h-5 w-5 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6" /></svg>Crear Nuevo</button></div>
+                <div id="project-list" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6"></div>
+            </div>
+            
+            <!-- --- Página: Crear Proyecto (Multi-paso) --- -->
+            <div id="create" class="page">
+                <button id="back-to-projects" class="text-purple-400 mb-6 flex items-center hover:text-purple-300">
+                    <svg class="h-5 w-5 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18" /></svg>
+                    Volver a Proyectos
+                </button>
+                <form id="create-project-form" class="bg-gray-800 p-8 rounded-lg max-w-4xl mx-auto">
+                    <!-- Paso 1 -->
+                    <div id="form-step-1">
+                        <h2 class="text-2xl font-bold mb-2">Paso 1: Sube tus Canciones</h2>
+                        <p class="text-gray-400 mb-6">Arrastra y suelta uno o más archivos de audio o haz clic para seleccionarlos.</p>
+                        <label id="audio-drop-zone" for="audio-upload" class="border-2 border-dashed border-gray-600 rounded-lg p-12 text-center cursor-pointer hover:border-purple-500 bg-gray-900 block transition-colors">
+                            <input type="file" id="audio-upload" class="hidden" accept=".mp3,.wav,.ogg" multiple>
+                            <svg class="mx-auto h-12 w-12 text-gray-500" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" /></svg>
+                            <p id="upload-text" class="mt-2 text-gray-400 transition-colors">Sube los archivos de audio de tu lanzamiento</p>
+                        </label>
+                        <button type="button" id="next-step-2" class="mt-8 w-full bg-purple-600 hover:bg-purple-700 text-white font-bold py-3 px-4 rounded-lg">Siguiente</button>
+                    </div>
+                    <!-- Paso 2 -->
+                    <div id="form-step-2" class="hidden">
+                        <h2 class="text-2xl font-bold mb-6">Paso 2: Detalles del Lanzamiento</h2>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            <div><label class="block text-sm font-medium text-gray-400 mb-2">Título del Álbum/Single</label><input type="text" id="create-title" class="w-full bg-gray-700 border-gray-600 rounded-lg p-2 focus:ring-purple-500 focus:border-purple-500" required></div>
+                            <div><label class="block text-sm font-medium text-gray-400 mb-2">Nombre del Artista</label><input type="text" id="create-artist" value="xunorus" class="w-full bg-gray-700 border-gray-600 rounded-lg p-2 focus:ring-purple-500 focus:border-purple-500" required></div>
+                        </div>
+                        
+                        <!-- Gestor de Tracklist -->
+                        <div class="mt-6">
+                            <label class="block text-sm font-medium text-gray-400 mb-2">Lista de Canciones</label>
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-2">
+                                <input type="text" id="create-track-name-input" placeholder="Nombre de la canción" class="bg-gray-700 border-gray-600 rounded-lg p-2 focus:ring-purple-500 focus:border-purple-500">
+                                <div class="flex items-center space-x-2">
+                                    <label for="create-track-file-input" class="flex-grow cursor-pointer bg-gray-600 hover:bg-gray-500 text-white text-sm font-bold py-2 px-3 rounded-lg text-center">
+                                        <span>Seleccionar Audio</span>
+                                        <input type="file" id="create-track-file-input" class="hidden" accept=".mp3,.wav,.ogg">
+                                    </label>
+                                    <button type="button" id="add-track-btn" class="bg-purple-600 hover:bg-purple-700 text-white font-bold py-2 px-4 rounded-lg">Añadir</button>
+                                </div>
+                            </div>
+                            <p id="create-track-file-name" class="text-xs text-gray-400 mt-1 h-4"></p>
+                            <ol id="create-track-list" class="mt-4 space-y-2 bg-gray-900 p-4 rounded-lg min-h-[50px]"></ol>
+                        </div>
+
+                        <div class="mt-6">
+                            <label class="block text-sm font-medium text-gray-400 mb-2">Portada del Álbum</label>
+                            <label id="cover-drop-zone" for="cover-upload" class="mt-1 flex justify-center px-6 pt-5 pb-6 border-2 border-gray-600 border-dashed rounded-md cursor-pointer hover:border-purple-500 transition-colors">
+                                <div class="space-y-1 text-center">
+                                    <img id="cover-preview" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="Vista previa de la portada" class="hidden mx-auto h-24 w-24 object-cover rounded-md mb-2">
+                                    <svg id="cover-icon" class="mx-auto h-12 w-12 text-gray-500" stroke="currentColor" fill="none" viewBox="0 0 48 48" aria-hidden="true"><path d="M28 8H12a4 4 0 00-4 4v20m32-12v8m0 0v8a4 4 0 01-4 4H12a4 4 0 01-4-4v-4m32-4l-3.172-3.172a4 4 0 00-5.656 0L28 28M8 32l9.172-9.172a4 4 0 015.656 0L28 28m0 0l4 4m4-24h8m-4-4v8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg>
+                                    <p id="cover-upload-text" class="text-sm text-gray-400">Sube un archivo de imagen</p>
+                                </div>
+                                <input id="cover-upload" name="cover-upload" type="file" class="sr-only" accept="image/png, image/jpeg, image/gif">
+                            </label>
+                        </div>
+                        <div class="flex justify-between mt-8">
+                            <button type="button" id="prev-step-1" class="bg-gray-600 hover:bg-gray-700 text-white font-bold py-3 px-6 rounded-lg">Anterior</button>
+                            <button type="button" id="next-step-3" class="bg-purple-600 hover:bg-purple-700 text-white font-bold py-3 px-6 rounded-lg">Siguiente</button>
+                        </div>
+                    </div>
+                    <!-- Paso 3 -->
+                    <div id="form-step-3" class="hidden">
+                        <h2 class="text-2xl font-bold mb-6">Paso 3: Configuración Web3</h2>
+                        <div>
+                            <label for="create-price" class="block text-sm font-medium text-gray-400 mb-2">Precio por Tarjeta AR (en USD)</label>
+                            <input type="number" id="create-price" placeholder="Ej: 30" class="w-full bg-gray-700 border-gray-600 rounded-lg p-2 focus:ring-purple-500 focus:border-purple-500">
+                        </div>
+                        <div class="mt-6">
+                            <label for="create-supply" class="block text-sm font-medium text-gray-400 mb-2">Cantidad de Ediciones</label>
+                            <input type="number" id="create-supply" placeholder="Ej: 100" class="w-full bg-gray-700 border-gray-600 rounded-lg p-2 focus:ring-purple-500 focus:border-purple-500">
+                            <p class="text-xs text-gray-500 mt-1">Déjalo vacío o en 0 para un modelo de venta bajo demanda (edición abierta).</p>
+                        </div>
+                        <div class="flex justify-between mt-8">
+                            <button type="button" id="prev-step-2" class="bg-gray-600 hover:bg-gray-700 text-white font-bold py-3 px-6 rounded-lg">Anterior</button>
+                            <button type="submit" class="bg-green-600 hover:bg-green-700 text-white font-bold py-3 px-6 rounded-lg">Guardar Borrador</button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </main>
+    </div>
+
+    <!-- ========== MODAL PARA SELECCIONAR WALLET ========== -->
+    <div id="wallet-modal" class="modal fixed inset-0 bg-black bg-opacity-70 justify-center items-center p-4">
+        <div class="bg-gray-800 p-8 rounded-lg max-w-sm w-full text-center relative">
+            <button id="close-wallet-modal-btn" class="absolute top-4 right-4 text-gray-500 hover:text-gray-300">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+            </button>
+            <h2 class="text-xl font-bold mb-6">Conectar Wallet</h2>
+            <div class="space-y-4">
+                <button id="connect-metamask-btn" class="w-full bg-gray-700 hover:bg-gray-600 text-white font-bold py-3 px-6 rounded-lg flex items-center justify-center">
+                    <img src="https://upload.wikimedia.org/wikipedia/commons/3/36/MetaMask_Fox.svg" class="w-6 h-6 mr-3" alt="MetaMask Logo">
+                    MetaMask
+                </button>
+                <button id="connect-chatwallet-btn" class="w-full bg-gray-700 hover:bg-gray-600 text-white font-bold py-3 px-6 rounded-lg flex items-center justify-center">
+                    <svg class="w-6 h-6 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"></path></svg>
+                    ChatWallet (Test)
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========== MODAL PARA EDITAR PROYECTO ========== -->
+    <div id="project-modal" class="modal fixed inset-0 bg-black bg-opacity-70 justify-center items-center p-4">
+        <div class="bg-gray-800 p-8 rounded-lg max-w-lg w-full overflow-y-auto max-h-screen">
+            <h2 id="modal-title" class="text-2xl font-bold mb-6">Editar Lanzamiento</h2>
+            <form id="project-form">
+                <input type="hidden" id="project-id">
+                <div class="mb-4"><label for="project-title" class="block text-sm font-medium text-gray-400 mb-2">Título</label><input type="text" id="project-title" class="w-full bg-gray-700 border-gray-600 rounded-lg p-2 focus:ring-purple-500 focus:border-purple-500" required></div>
+                <div class="mb-4"><label for="project-artist" class="block text-sm font-medium text-gray-400 mb-2">Artista</label><input type="text" id="project-artist" class="w-full bg-gray-700 border-gray-600 rounded-lg p-2 focus:ring-purple-500 focus:border-purple-500" required></div>
+                <div class="mb-4">
+                    <label class="block text-sm font-medium text-gray-400 mb-2">Portada</label>
+                    <div class="flex items-center space-x-4">
+                        <img id="edit-cover-preview" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" class="w-16 h-16 rounded-md object-cover">
+                        <label for="edit-cover-upload" class="cursor-pointer bg-gray-600 hover:bg-gray-500 text-white text-sm font-bold py-2 px-3 rounded-lg">
+                            Cambiar
+                        </label>
+                        <input type="file" id="edit-cover-upload" class="hidden" accept="image/png, image/jpeg, image/gif">
+                    </div>
+                    <input type="hidden" id="project-cover-data">
+                </div>
+                 <div class="mb-4">
+                    <label class="block text-sm font-medium text-gray-400 mb-2">Lista de Canciones</label>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-2">
+                        <input type="text" id="edit-track-name-input" placeholder="Nombre de la canción" class="bg-gray-700 border-gray-600 rounded-lg p-2 focus:ring-purple-500 focus:border-purple-500">
+                        <div class="flex items-center space-x-2">
+                             <label for="edit-track-file-input" class="flex-grow cursor-pointer bg-gray-600 hover:bg-gray-500 text-white text-sm font-bold py-2 px-3 rounded-lg text-center">
+                                <span>Seleccionar Audio</span>
+                                <input type="file" id="edit-track-file-input" class="hidden" accept=".mp3,.wav,.ogg">
+                            </label>
+                            <button type="button" id="edit-add-track-btn" class="bg-purple-600 hover:bg-purple-700 text-white font-bold py-2 px-4 rounded-lg">Añadir</button>
+                        </div>
+                    </div>
+                    <p id="edit-track-file-name" class="text-xs text-gray-400 mt-1 h-4"></p>
+                    <ol id="edit-track-list" class="mt-4 space-y-2 bg-gray-900 p-4 rounded-lg min-h-[50px]"></ol>
+                </div>
+                <div class="grid grid-cols-2 gap-4 mb-4">
+                    <div>
+                        <label for="project-price" class="block text-sm font-medium text-gray-400 mb-2">Precio (USD)</label>
+                        <input type="number" id="project-price" class="w-full bg-gray-700 border-gray-600 rounded-lg p-2 focus:ring-purple-500 focus:border-purple-500">
+                    </div>
+                    <div>
+                        <label for="project-supply" class="block text-sm font-medium text-gray-400 mb-2">Ediciones</label>
+                        <input type="number" id="project-supply" class="w-full bg-gray-700 border-gray-600 rounded-lg p-2 focus:ring-purple-500 focus:border-purple-500">
+                        <p class="text-xs text-gray-500 mt-1">0 para bajo demanda.</p>
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-4 mb-6">
+                    <div><label for="project-sales" class="block text-sm font-medium text-gray-400 mb-2">Ventas (desde SC)</label><input type="number" id="project-sales" class="w-full bg-gray-900 border-gray-700 rounded-lg p-2 text-gray-400" readonly></div>
+                    <div><label for="project-revenue" class="block text-sm font-medium text-gray-400 mb-2">Ingresos (desde SC)</label><input type="number" id="project-revenue" class="w-full bg-gray-900 border-gray-700 rounded-lg p-2 text-gray-400" readonly></div>
+                </div>
+                <div class="flex justify-end space-x-4">
+                    <button type="button" id="cancel-btn" class="bg-gray-600 hover:bg-gray-700 text-white font-bold py-2 px-4 rounded-lg">Cancelar</button>
+                    <button type="submit" class="bg-purple-600 hover:bg-purple-700 text-white font-bold py-2 px-4 rounded-lg">Guardar Cambios</button>
+                </div>
+            </form>
+        </div>
+    </div>
+    
+    <!-- ========== MODAL DE CONFIRMACIÓN DE BORRADO ========== -->
+    <div id="delete-modal" class="modal fixed inset-0 bg-black bg-opacity-70 justify-center items-center p-4">
+        <div class="bg-gray-800 p-8 rounded-lg max-w-sm w-full text-center">
+            <h2 class="text-xl font-bold mb-4">¿Estás seguro?</h2>
+            <p class="text-gray-400 mb-6">Esta acción no se puede deshacer. Se eliminará el proyecto <strong id="project-name-to-delete"></strong> permanentemente.</p>
+            <div class="flex justify-center space-x-4">
+                <button id="cancel-delete-btn" class="bg-gray-600 hover:bg-gray-700 text-white font-bold py-2 px-6 rounded-lg">Cancelar</button>
+                <button id="confirm-delete-btn" class="bg-red-600 hover:bg-red-700 text-white font-bold py-2 px-6 rounded-lg">Eliminar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========== MODAL PARA VER METADATA ========== -->
+    <div id="metadata-modal" class="modal fixed inset-0 bg-black bg-opacity-70 justify-center items-center p-4">
+        <div class="bg-gray-800 p-8 rounded-lg max-w-lg w-full">
+            <div class="flex justify-between items-center mb-4">
+                <h2 class="text-xl font-bold">Metadata del Lanzamiento (JSON)</h2>
+                <button id="close-metadata-btn" class="text-gray-500 hover:text-gray-300">&times;</button>
+            </div>
+            <pre class="bg-gray-900 text-sm text-green-400 p-4 rounded-lg overflow-x-auto whitespace-pre-wrap break-all"><code id="metadata-content"></code></pre>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // --- CONFIGURACIÓN INICIAL Y DATOS DE EJEMPLO ---
+            const DB_KEY = 'musiclog_projects';
+            const METADATA_KEY = 'musiclens_metadata';
+            let initialTrackFiles = [];
+            let uploadedCoverDataUrl = null; 
+            let currentTracklist = [];
+            let draggedItem = null;
+            let currentTrackFile = null;
+
+            const getInitialData = () => [
+                 { id: Date.now() + 1, title: 'Cantata Instrumental', artist: 'Sexteto', cover: 'https://placehold.co/200x200/7c3aed/ffffff?text=CI', status: 'Live', sales: 158, revenue: 4740, price: 30, maxSupply: 200, tracklist: [{name: "Bailecito", fileName: "bailecito.mp3"}, {name: "Litoraleña", fileName: "litoraleña.mp3"}] },
+                { id: Date.now() + 2, title: 'Alma Patagónica', artist: 'xunorus', cover: 'https://placehold.co/200x200/db2777/ffffff?text=AP', status: 'Live', sales: 92, revenue: 2760, price: 30, maxSupply: 100, tracklist: [] },
+                { id: Date.now() + 3, title: 'Tierra del Viento', artist: 'xunorus', cover: 'https://placehold.co/200x200/16a34a/ffffff?text=TV', status: 'Draft', sales: 0, revenue: 0, price: 25, maxSupply: 0, tracklist: [] },
+            ];
+
+            // --- MANEJO DE LA BASE DE DATOS LOCAL (localStorage) ---
+            const db = {
+                get: () => JSON.parse(localStorage.getItem(DB_KEY)) || [],
+                save: (data) => {
+                    localStorage.setItem(DB_KEY, JSON.stringify(data));
+                },
+                init: () => !localStorage.getItem(DB_KEY) && db.save(getInitialData()),
+            };
+            const metadataDb = {
+                get: () => JSON.parse(localStorage.getItem(METADATA_KEY)) || {},
+                save: (data) => localStorage.setItem(METADATA_KEY, JSON.stringify(data))
+            };
+
+            // --- ELEMENTOS DEL DOM ---
+            const loginScreen = document.getElementById('login-screen');
+            const mainApp = document.getElementById('main-app');
+            const connectWalletBtn = document.getElementById('connect-wallet-btn');
+            const logoutBtn = document.getElementById('logout-btn');
+            const walletInfo = document.getElementById('wallet-info');
+            const walletAddressEl = document.getElementById('wallet-address');
+            const navLinks = document.querySelectorAll('.nav-link');
+            const pages = document.querySelectorAll('.page');
+            const projectModal = document.getElementById('project-modal');
+            const deleteModal = document.getElementById('delete-modal');
+            const walletModal = document.getElementById('wallet-modal');
+            const metadataModal = document.getElementById('metadata-modal');
+            const connectMetamaskBtn = document.getElementById('connect-metamask-btn');
+            const connectChatwalletBtn = document.getElementById('connect-chatwallet-btn');
+            const closeWalletModalBtn = document.getElementById('close-wallet-modal-btn');
+            const closeMetadataBtn = document.getElementById('close-metadata-btn');
+
+            // --- LÓGICA DE AUTENTICACIÓN Y METAMASK ---
+            const MMSDK = new MetaMaskSDK.MetaMaskSDK({
+                dappMetadata: { name: "Musiclog Lens - Panel de Artista", url: window.location.href }
+            });
+
+            const checkAuth = () => {
+                const address = sessionStorage.getItem('musiclog_walletAddress');
+                if (address) {
+                    loginScreen.style.display = 'none';
+                    mainApp.style.display = 'flex';
+                    walletInfo.classList.remove('hidden');
+                    const truncatedAddress = `${address.substring(0, 6)}...${address.substring(address.length - 4)}`;
+                    walletAddressEl.textContent = truncatedAddress;
+                    walletAddressEl.title = address;
+                    renderAll();
+                } else {
+                    loginScreen.style.display = 'flex';
+                    mainApp.style.display = 'none';
+                    walletInfo.classList.add('hidden');
+                }
+            };
+
+            const connectMetaMask = async () => {
+                try {
+                    const accounts = await MMSDK.connect();
+                    const account = accounts?.[0];
+                    if (account) {
+                        sessionStorage.setItem('musiclog_walletAddress', account);
+                        closeModal(walletModal);
+                        checkAuth();
+                    } else {
+                        alert('No se pudo obtener la cuenta.');
+                    }
+                } catch (error) {
+                    console.error("Error al conectar con MetaMask SDK:", error);
+                    alert("Ocurrió un error al intentar conectar.");
+                }
+            };
+
+            const connectChatWallet = () => {
+                sessionStorage.setItem('musiclog_walletAddress', '0x1234...FakeAddress...5678');
+                closeModal(walletModal);
+                checkAuth();
+            };
+            
+            const logout = () => {
+                sessionStorage.removeItem('musiclog_walletAddress');
+                checkAuth();
+            };
+
+            connectWalletBtn.addEventListener('click', () => openModal(walletModal));
+            logoutBtn.addEventListener('click', logout);
+            connectMetamaskBtn.addEventListener('click', connectMetaMask);
+            connectChatwalletBtn.addEventListener('click', connectChatWallet);
+            closeWalletModalBtn.addEventListener('click', () => closeModal(walletModal));
+
+            // --- LÓGICA DE NAVEGACIÓN SPA ---
+            const showPage = (pageId) => {
+                pages.forEach(p => p.classList.toggle('page-active', p.id === pageId));
+                navLinks.forEach(l => l.classList.toggle('nav-active', l.hash === `#${pageId}`));
+            };
+            navLinks.forEach(link => link.addEventListener('click', e => {
+                e.preventDefault();
+                showPage(link.hash.substring(1));
+            }));
+
+            // --- RENDERIZADO DINÁMICO ---
+            const renderAll = () => {
+                const projects = db.get();
+                
+                // Render Dashboard
+                document.getElementById('total-revenue').textContent = `$${projects.reduce((s, p) => s + p.revenue, 0).toLocaleString()}`;
+                document.getElementById('total-sales').textContent = projects.reduce((s, p) => s + p.sales, 0).toLocaleString();
+                document.getElementById('active-projects').textContent = projects.filter(p => p.status === 'Live').length;
+                const recentTableBody = document.getElementById('recent-projects-table');
+                recentTableBody.innerHTML = '';
+                projects.slice(0, 5).forEach(p => {
+                    recentTableBody.innerHTML += `<tr><td class="p-4 flex items-center"><img src="${p.cover}" class="w-10 h-10 rounded-md mr-4 object-cover"><div><p class="font-semibold">${p.title}</p><p class="text-sm text-gray-400">${p.artist}</p></div></td><td class="p-4 hidden md:table-cell"><span class="${p.status === 'Live' ? 'text-green-400' : 'text-yellow-400'}">${p.status}</span></td><td class="p-4 hidden lg:table-cell">${p.sales.toLocaleString()}</td><td class="p-4 font-semibold">$${p.revenue.toLocaleString()}</td><td class="p-4"><button class="edit-btn text-blue-400 hover:text-blue-300 mr-2" data-id="${p.id}">Editar</button><button class="delete-btn text-red-400 hover:text-red-300" data-id="${p.id}">Borrar</button></td></tr>`;
+                });
+                // Render Projects Page
+                const projectList = document.getElementById('project-list');
+                projectList.innerHTML = '';
+                projects.forEach(p => {
+                    const actionButton = p.status === 'Draft'
+                        ? `<button class="publish-btn bg-green-600 hover:bg-green-700 text-white text-sm font-bold py-2 px-3 rounded-lg flex-1" data-id="${p.id}">Publicar</button>`
+                        : `<button class="view-metadata-btn bg-purple-600 hover:bg-purple-700 text-white text-sm font-bold py-2 px-3 rounded-lg flex-1" data-id="${p.id}">Ver Metadata</button>`;
+
+                    projectList.innerHTML += `<div class="bg-gray-800 rounded-lg overflow-hidden flex flex-col"><img src="${p.cover}" alt="${p.title}" class="w-full h-48 object-cover"><div class="p-4 flex-grow flex flex-col"><div class="flex justify-between items-start"><div><h3 class="font-bold text-lg">${p.title}</h3><p class="text-sm text-gray-400">${p.artist}</p></div><span class="text-xs font-semibold px-2 py-1 ${p.status === 'Live' ? 'bg-green-500' : 'bg-yellow-500'} rounded-full">${p.status}</span></div><div class="mt-4 flex justify-between text-sm"><div class="text-center"><p class="font-bold text-lg">${p.maxSupply > 0 ? p.sales.toLocaleString() + ' / ' + p.maxSupply.toLocaleString() : p.sales.toLocaleString()}</p><p class="text-gray-400">${p.maxSupply > 0 ? 'Ventas / Edición' : 'Ventas (On-Demand)'}</p></div><div class="text-center"><p class="font-bold text-lg">$${p.revenue.toLocaleString()}</p><p class="text-gray-400">Ingresos</p></div></div><div class="mt-auto pt-4 border-t border-gray-700 flex space-x-2">${actionButton}<button class="edit-btn bg-gray-600 hover:bg-gray-500 p-2 rounded-lg" data-id="${p.id}"><svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.536L16.732 3.732z" /></svg></button><button class="delete-btn bg-gray-600 hover:bg-gray-500 p-2 rounded-lg" data-id="${p.id}"><svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg></button></div></div></div>`;
+                });
+                attachActionListeners();
+            };
+            
+            // --- LÓGICA DE MODALES Y FORMULARIOS ---
+            const openModal = (modal) => modal.classList.add('modal-active');
+            const closeModal = (modal) => modal.classList.remove('modal-active');
+
+            // --- LÓGICA DEL GESTOR DE TRACKS ---
+            const setupTracklistManager = (nameInputId, fileInputId, addBtnId, listId, fileNameElId) => {
+                const trackNameInput = document.getElementById(nameInputId);
+                const trackFileInput = document.getElementById(fileInputId);
+                const addTrackBtn = document.getElementById(addBtnId);
+                const trackListContainer = document.getElementById(listId);
+                const trackFileNameEl = document.getElementById(fileNameElId);
+
+                trackFileInput.addEventListener('change', () => {
+                    if (trackFileInput.files.length > 0) {
+                        currentTrackFile = trackFileInput.files[0];
+                        trackFileNameEl.textContent = currentTrackFile.name;
+                    }
+                });
+
+                const renderTracklist = () => {
+                    trackListContainer.innerHTML = '';
+                    currentTracklist.forEach((track, index) => {
+                        const li = document.createElement('li');
+                        li.className = 'track-item flex items-center justify-between bg-gray-800 p-2 rounded-md';
+                        li.draggable = true;
+                        li.dataset.index = index;
+                        li.innerHTML = `
+                            <div class="flex items-center overflow-hidden">
+                                <svg class="w-5 h-5 text-gray-500 mr-3 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" /></svg>
+                                <div class="truncate flex-grow">
+                                    <input type="text" class="track-name-input bg-transparent font-semibold w-full focus:outline-none focus:ring-1 focus:ring-purple-500 rounded px-1" value="${track.name}">
+                                    <span class="text-xs text-gray-400 block truncate">${track.fileName}</span>
+                                </div>
+                            </div>
+                            <button type="button" class="remove-track-btn text-red-500 hover:text-red-400 ml-2 flex-shrink-0">
+                                <svg class="w-5 h-5 pointer-events-none" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
+                            </button>
+                        `;
+                        trackListContainer.appendChild(li);
+                    });
+                };
+                
+                const handleAddTrack = () => {
+                    const trackName = trackNameInput.value.trim();
+                    if (trackName && currentTrackFile) {
+                        currentTracklist.push({
+                            name: trackName,
+                            fileName: currentTrackFile.name,
+                            audioUrl: URL.createObjectURL(currentTrackFile)
+                        });
+                        trackNameInput.value = '';
+                        trackFileInput.value = '';
+                        trackFileNameEl.textContent = '';
+                        currentTrackFile = null;
+                        renderTracklist();
+                    } else {
+                        alert("Por favor, introduce un nombre y selecciona un archivo de audio para el track.");
+                    }
+                };
+
+                addTrackBtn.addEventListener('click', handleAddTrack);
+                trackNameInput.addEventListener('keydown', (e) => {
+                    if (e.key === 'Enter') {
+                        e.preventDefault();
+                        handleAddTrack();
+                    }
+                });
+
+                trackListContainer.addEventListener('input', (e) => {
+                    if (e.target.classList.contains('track-name-input')) {
+                        const li = e.target.closest('.track-item');
+                        const index = parseInt(li.dataset.index, 10);
+                        if (currentTracklist[index]) {
+                            currentTracklist[index].name = e.target.value;
+                        }
+                    }
+                });
+
+                trackListContainer.addEventListener('click', (e) => {
+                    if (e.target.closest('.remove-track-btn')) {
+                        const li = e.target.closest('.track-item');
+                        const index = parseInt(li.dataset.index, 10);
+                        currentTracklist.splice(index, 1);
+                        renderTracklist();
+                    }
+                });
+
+                // Drag & Drop Logic
+                trackListContainer.addEventListener('dragstart', (e) => {
+                    draggedItem = e.target;
+                    setTimeout(() => e.target.classList.add('dragging'), 0);
+                });
+                trackListContainer.addEventListener('dragend', (e) => {
+                    if(draggedItem) draggedItem.classList.remove('dragging');
+                    draggedItem = null;
+                });
+                trackListContainer.addEventListener('dragover', (e) => {
+                    e.preventDefault();
+                    const afterElement = getDragAfterElement(trackListContainer, e.clientY);
+                    const current = document.querySelector('.dragging');
+                    if (current) {
+                         if (afterElement == null) {
+                            trackListContainer.appendChild(current);
+                        } else {
+                            trackListContainer.insertBefore(current, afterElement);
+                        }
+                    }
+                });
+                trackListContainer.addEventListener('drop', () => {
+                    const newTracklist = Array.from(trackListContainer.querySelectorAll('.track-item')).map(item => {
+                         const name = item.querySelector('.track-name-input').value;
+                         const fileName = item.querySelector('.text-xs').textContent;
+                         const originalTrack = currentTracklist.find(t => t.fileName === fileName);
+                         return { ...originalTrack, name: name };
+                    });
+                    currentTracklist = newTracklist.filter(Boolean);
+                    renderTracklist();
+                });
+
+                const getDragAfterElement = (container, y) => {
+                    const draggableElements = [...container.querySelectorAll('.track-item:not(.dragging)')];
+                    return draggableElements.reduce((closest, child) => {
+                        const box = child.getBoundingClientRect();
+                        const offset = y - box.top - box.height / 2;
+                        if (offset < 0 && offset > closest.offset) {
+                            return { offset: offset, element: child };
+                        } else {
+                            return closest;
+                        }
+                    }, { offset: Number.NEGATIVE_INFINITY }).element;
+                };
+
+                return { renderTracklist };
+            };
+            
+            const createTracklistManager = setupTracklistManager('create-track-name-input', 'create-track-file-input', 'add-track-btn', 'create-track-list', 'create-track-file-name');
+            const editTracklistManager = setupTracklistManager('edit-track-name-input', 'edit-track-file-input', 'edit-add-track-btn', 'edit-track-list', 'edit-track-file-name');
+
+            // Modal de Edición
+            const projectForm = document.getElementById('project-form');
+            const openEditModal = (projectId) => {
+                const project = db.get().find(p => p.id === projectId);
+                if (!project) return;
+                projectForm.reset();
+                document.getElementById('project-id').value = project.id;
+                document.getElementById('project-title').value = project.title;
+                document.getElementById('project-artist').value = project.artist;
+                document.getElementById('edit-cover-preview').src = project.cover;
+                document.getElementById('project-cover-data').value = project.cover;
+                
+                currentTracklist = project.tracklist ? [...project.tracklist] : [];
+                editTracklistManager.renderTracklist();
+
+                document.getElementById('project-price').value = project.price || 0;
+                document.getElementById('project-supply').value = project.maxSupply || 0;
+                document.getElementById('project-sales').value = project.sales;
+                document.getElementById('project-revenue').value = project.revenue;
+                openModal(projectModal);
+            };
+            projectForm.addEventListener('submit', (e) => {
+                e.preventDefault();
+                const projects = db.get();
+                const id = Number(document.getElementById('project-id').value);
+                const index = projects.findIndex(p => p.id === id);
+                if (index > -1) {
+                    const price = Number(document.getElementById('project-price').value) || 0;
+                    let maxSupply = Number(document.getElementById('project-supply').value);
+                    if (isNaN(maxSupply) || maxSupply < 0) { maxSupply = 0; }
+                    
+                    const serializableTracklist = currentTracklist.map(track => ({
+                        name: track.name,
+                        fileName: track.fileName
+                    }));
+
+                    projects[index] = { 
+                        ...projects[index], 
+                        title: document.getElementById('project-title').value, 
+                        artist: document.getElementById('project-artist').value, 
+                        cover: document.getElementById('project-cover-data').value,
+                        tracklist: serializableTracklist,
+                        price: price,
+                        maxSupply: maxSupply,
+                    };
+                    db.save(projects);
+                    closeModal(projectModal);
+                    renderAll();
+                }
+            });
+            document.getElementById('cancel-btn').addEventListener('click', () => closeModal(projectModal));
+            document.getElementById('edit-cover-upload').addEventListener('change', (e) => {
+                const file = e.target.files[0];
+                if (file) {
+                    const reader = new FileReader();
+                    reader.onload = (event) => {
+                        document.getElementById('edit-cover-preview').src = event.target.result;
+                        document.getElementById('project-cover-data').value = event.target.result;
+                    };
+                    reader.readAsDataURL(file);
+                }
+            });
+
+            // Modal de Borrado
+            const openDeleteModal = (projectId) => {
+                const project = db.get().find(p => p.id === projectId);
+                if (project) {
+                    document.getElementById('project-name-to-delete').textContent = `"${project.title}"`;
+                    document.getElementById('confirm-delete-btn').dataset.id = projectId;
+                    openModal(deleteModal);
+                }
+            };
+            document.getElementById('cancel-delete-btn').addEventListener('click', () => closeModal(deleteModal));
+            document.getElementById('confirm-delete-btn').addEventListener('click', function() {
+                db.save(db.get().filter(p => p.id !== Number(this.dataset.id)));
+                closeModal(deleteModal);
+                renderAll();
+            });
+
+            // Modal de Metadata
+            const openMetadataModal = (projectId) => {
+                const metadata = metadataDb.get()[projectId];
+                if (metadata) {
+                    document.getElementById('metadata-content').textContent = JSON.stringify(metadata, null, 2);
+                    openModal(metadataModal);
+                } else {
+                    alert("No se encontró la metadata para este proyecto.");
+                }
+            };
+            closeMetadataBtn.addEventListener('click', () => closeModal(metadataModal));
+
+            // --- LÓGICA FORMULARIO MULTI-PASO (Creación) ---
+            const createForm = document.getElementById('create-project-form');
+            const audioUploadInput = document.getElementById('audio-upload');
+            const audioDropZone = document.getElementById('audio-drop-zone');
+            const uploadText = document.getElementById('upload-text');
+            const coverUploadInput = document.getElementById('cover-upload');
+            const coverDropZone = document.getElementById('cover-drop-zone');
+            const coverPreview = document.getElementById('cover-preview');
+            const coverIcon = document.getElementById('cover-icon');
+            const coverUploadText = document.getElementById('cover-upload-text');
+
+            const handleAudioFiles = (files) => {
+                const validFiles = Array.from(files).filter(file => file.type.startsWith('audio/'));
+                if (validFiles.length > 0) {
+                    initialTrackFiles = validFiles;
+                    uploadText.textContent = `${validFiles.length} archivo(s) seleccionado(s)`;
+                    uploadText.classList.remove('text-red-400');
+                    uploadText.classList.add('text-green-400');
+                } else if (files.length > 0) {
+                    uploadText.textContent = 'Ningún archivo de audio válido seleccionado.';
+                    uploadText.classList.add('text-red-400');
+                    initialTrackFiles = [];
+                }
+            };
+            
+            const handleCoverFile = (file) => {
+                if (file && file.type.startsWith('image/')) {
+                    const reader = new FileReader();
+                    reader.onload = (e) => {
+                        uploadedCoverDataUrl = e.target.result; 
+                        coverPreview.src = uploadedCoverDataUrl;
+                        coverPreview.classList.remove('hidden');
+                        coverIcon.classList.add('hidden');
+                        coverUploadText.textContent = 'Cambiar imagen';
+                    };
+                    reader.readAsDataURL(file);
+                } else if (file) {
+                    alert('Por favor, selecciona un archivo de imagen válido.');
+                    uploadedCoverDataUrl = null;
+                }
+            };
+
+            audioUploadInput.addEventListener('change', (e) => handleAudioFiles(e.target.files));
+            coverUploadInput.addEventListener('change', (e) => handleCoverFile(e.target.files[0]));
+            
+            audioDropZone.addEventListener('dragover', (e) => { e.preventDefault(); e.stopPropagation(); audioDropZone.classList.add('border-purple-500'); });
+            audioDropZone.addEventListener('dragleave', (e) => { e.preventDefault(); e.stopPropagation(); audioDropZone.classList.remove('border-purple-500'); });
+            audioDropZone.addEventListener('drop', (e) => { e.preventDefault(); e.stopPropagation(); audioDropZone.classList.remove('border-purple-500'); handleAudioFiles(e.dataTransfer.files); });
+            
+            coverDropZone.addEventListener('dragover', (e) => { e.preventDefault(); e.stopPropagation(); coverDropZone.classList.add('border-purple-500'); });
+            coverDropZone.addEventListener('dragleave', (e) => { e.preventDefault(); e.stopPropagation(); coverDropZone.classList.remove('border-purple-500'); });
+            coverDropZone.addEventListener('drop', (e) => { e.preventDefault(); e.stopPropagation(); coverDropZone.classList.remove('border-purple-500'); handleCoverFile(e.dataTransfer.files[0]); });
+
+            const formSteps = { 1: document.getElementById('form-step-1'), 2: document.getElementById('form-step-2'), 3: document.getElementById('form-step-3') };
+            const showFormStep = (step) => Object.values(formSteps).forEach(s => s.style.display = (s === formSteps[step]) ? 'block' : 'none');
+            
+            document.getElementById('next-step-2').addEventListener('click', () => {
+                currentTracklist = initialTrackFiles.map(file => ({
+                    name: file.name.split('.').slice(0, -1).join('.'),
+                    fileName: file.name,
+                    audioUrl: URL.createObjectURL(file)
+                }));
+                createTracklistManager.renderTracklist();
+                showFormStep(2);
+            });
+            document.getElementById('next-step-3').addEventListener('click', () => showFormStep(3));
+            document.getElementById('prev-step-1').addEventListener('click', () => showFormStep(1));
+            document.getElementById('prev-step-2').addEventListener('click', () => showFormStep(2));
+            document.getElementById('back-to-projects').addEventListener('click', () => showPage('projects'));
+            ['dashboard-create-new', 'projects-create-new'].forEach(id => document.getElementById(id).addEventListener('click', () => {
+                createForm.reset();
+                initialTrackFiles = [];
+                uploadedCoverDataUrl = null;
+                uploadText.textContent = 'Sube los archivos de audio de tu lanzamiento';
+                uploadText.classList.remove('text-green-400', 'text-red-400');
+                coverPreview.src = "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
+                coverPreview.classList.add('hidden');
+                coverIcon.classList.remove('hidden');
+                coverUploadText.textContent = 'Sube un archivo de imagen';
+                currentTracklist = [];
+                createTracklistManager.renderTracklist();
+                showFormStep(1);
+                showPage('create');
+            }));
+            
+            createForm.addEventListener('submit', (e) => {
+                e.preventDefault();
+                if (currentTracklist.length === 0) { alert("Por favor, añade al menos una canción."); return; }
+                if (!uploadedCoverDataUrl) { alert("Por favor, sube una imagen de portada."); return; }
+                
+                const price = Number(document.getElementById('create-price').value) || 0;
+                let maxSupply = Number(document.getElementById('create-supply').value);
+                if (isNaN(maxSupply) || maxSupply <= 0) { maxSupply = 0; }
+
+                const serializableTracklist = currentTracklist.map(track => ({
+                    name: track.name,
+                    fileName: track.fileName
+                }));
+
+                const newProject = {
+                    id: Date.now(),
+                    title: document.getElementById('create-title').value,
+                    artist: document.getElementById('create-artist').value,
+                    cover: uploadedCoverDataUrl,
+                    sales: 0,
+                    revenue: 0,
+                    status: 'Draft',
+                    price: price,
+                    maxSupply: maxSupply,
+                    tracklist: serializableTracklist
+                };
+                const projects = db.get();
+                projects.push(newProject);
+                db.save(projects);
+                showPage('projects');
+                renderAll();
+            });
+            
+            // --- LÓGICA DE PUBLICACIÓN (Fake Mint) ---
+            const publishProject = (projectId) => {
+                const projects = db.get();
+                const projectIndex = projects.findIndex(p => p.id === projectId);
+                if (projectIndex === -1) return;
+
+                const project = projects[projectIndex];
+                
+                // 1. Crear el objeto de metadata
+                const metadata = {
+                    name: project.title,
+                    description: `Lanzamiento oficial de ${project.artist}.`,
+                    image: project.cover, // La imagen en Base64
+                    attributes: project.tracklist.map((track, index) => ({
+                        trait_type: `Track ${index + 1}`,
+                        value: track.name
+                    }))
+                };
+                
+                // 2. Guardar metadata en su propia DB local
+                const allMetadata = metadataDb.get();
+                allMetadata[project.id] = metadata;
+                metadataDb.save(allMetadata);
+
+                // 3. Actualizar el estado del proyecto a 'Live'
+                projects[projectIndex].status = 'Live';
+                db.save(projects);
+
+                // 4. Actualizar la UI
+                renderAll();
+            };
+
+
+            // --- ATTACH EVENT LISTENERS para botones de acción (Editar/Borrar/Publicar/Ver) ---
+            function attachActionListeners() {
+                document.querySelectorAll('.edit-btn').forEach(btn => btn.addEventListener('click', e => openEditModal(Number(e.currentTarget.dataset.id))));
+                document.querySelectorAll('.delete-btn').forEach(btn => btn.addEventListener('click', e => openDeleteModal(Number(e.currentTarget.dataset.id))));
+                document.querySelectorAll('.publish-btn').forEach(btn => btn.addEventListener('click', e => publishProject(Number(e.currentTarget.dataset.id))));
+                document.querySelectorAll('.view-metadata-btn').forEach(btn => btn.addEventListener('click', e => openMetadataModal(Number(e.currentTarget.dataset.id))));
+            }
+
+            // --- INICIALIZACIÓN DE LA APP ---
+            db.init();
+            checkAuth();
+        });
+    </script>
+</body>
+</html>
+
